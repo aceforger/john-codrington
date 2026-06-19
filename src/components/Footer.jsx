@@ -14,6 +14,25 @@ export default function Footer() {
       <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#C41E3A]/30 to-transparent"></div>
 
       <div className="max-w-7xl mx-auto px-6 py-16">
+        {/* Stripe Payment Button */}
+        <div className="mb-16 flex justify-center">
+          <a
+            href="https://buy.stripe.com/7sY5kEdVm6vNfRU8Ey2kw07"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="
+              bg-gradient-to-r from-[#C41E3A] via-[#E84057] to-[#C41E3A]
+              text-white text-2xl font-bold py-8 px-16 rounded-full
+              shadow-2xl shadow-[#C41E3A]/30
+              transform transition-all duration-300
+              hover:scale-105 hover:shadow-[#E84057]/50
+              animate-pulse font-inter tracking-wider uppercase
+            "
+          >
+            Launch & Go-Live Portal
+          </a>
+        </div>
+
         <div className="grid md:grid-cols-3 gap-12 mb-12">
           {/* Brand */}
           <div>
