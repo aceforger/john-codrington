@@ -29,7 +29,7 @@ export const books = [
       "Techniques for the disadvantaged",
       "Developing a spiritual conscious for the journey",
     ],
-    coverImage: "/images/dark-side.jpg",
+    coverImage: "/images/dark-side.png",
     status: "Available Now",
     themes: ["Employment", "Discrimination", "Faith", "Social Justice"],
     purchaseLinks: [
@@ -49,7 +49,7 @@ export const books = [
       "The author shows how various systems are designed to keep people of color off balance and oppressed through job discrimination through a lack of education and misinformation among themselves. The book discusses how their level of obedience and faith in the Creator affects whether they are employable. However, the book lets readers know that through the Creator, all things are possible.",
     extraDescription:
       "It explores what it's like for the underserved, ex-offender, the homeless and welfare recipients and what they face daily. The influence that it has on youth and families and how the hiring system affects self-worth and doubts as human beings is discussed. John Codrington offers advice to those looking for employment and for living life after incarceration. He promotes love as the central message.",
-    coverImage: "/images/dark-side-3rd.jpg",
+    coverImage: "/images/dark-side-3rd.png",
     status: "Available Now",
     themes: ["Racism", "Employment", "Reentry", "Faith"],
     purchaseLinks: [
@@ -69,7 +69,7 @@ export const books = [
       "They are living under a generational curse due to brokenness in one's soul. The lack of spiritual understanding and belief in God is causing many families to separate from each other and away from God's Holy word. But, there is hope for all families because God can fix that, and the problems families are facing through his grace and mercy.",
     extraDescription:
       "God provides spiritual healing to the lost and the broken-hearted. This book will speak to your heart of God's love for uniting families, which he reveals in his word, when he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. (John 3:16, KJV)",
-    coverImage: "/images/division-family.jpg",
+    coverImage: "/images/division-family.png",
     status: "Available Now",
     themes: ["Family", "Faith", "Healing", "Spiritual Growth"],
     purchaseLinks: [
