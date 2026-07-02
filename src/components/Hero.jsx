@@ -7,7 +7,10 @@ export default function Hero() {
   const [displayText, setDisplayText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const [videoOpacity, setVideoOpacity] = useState(1);
   const heroRef = useRef(null);
+  const videoRef = useRef(null);
   const carouselBooks = books.slice(0, 3);
 
   const handleScroll = (e, href) => {
@@ -24,21 +27,44 @@ export default function Hero() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Smooth video loop transition
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || videoError) return;
+
+    const handleTimeUpdate = () => {
+      // Start fade out at 4 seconds (1 second before end for 5s video)
+      if (video.currentTime >= 4 && video.currentTime < 4.8) {
+        const progress = (video.currentTime - 4) / 0.8;
+        setVideoOpacity(1 - progress * 0.6); // Fade to 40% opacity
+      }
+      // Quick fade back in at the start
+      if (video.currentTime < 0.3) {
+        const progress = video.currentTime / 0.3;
+        setVideoOpacity(0.4 + progress * 0.6); // Fade from 40% to 100%
+      }
+      // Full opacity during middle
+      if (video.currentTime >= 0.3 && video.currentTime < 4) {
+        setVideoOpacity(1);
+      }
+    };
+
+    video.addEventListener("timeupdate", handleTimeUpdate);
+    return () => video.removeEventListener("timeupdate", handleTimeUpdate);
+  }, [videoError]);
+
   // Synced Carousel + Typewriter (FASTER)
   useEffect(() => {
-    const bookTitles = carouselBooks.map((b) => b.title);
-
     const cycleTimeout = setTimeout(() => {
       setIsDeleting(true);
-
-      const deleteTime = displayText.length * 25 + 400; // Was: 40 + 500
+      const deleteTime = displayText.length * 15 + 300; // Was: 25 + 400
       setTimeout(() => {
         setCurrentBook((prev) => (prev + 1) % carouselBooks.length);
         setDisplayText("");
         setIsDeleting(false);
         setIsPaused(false);
       }, deleteTime);
-    }, 3000); // Was: 4000 — show each book for 3 seconds
+    }, 2000); // Was: 3000 — show each book for 2 seconds
 
     return () => clearTimeout(cycleTimeout);
   }, [currentBook, carouselBooks]);
@@ -47,23 +73,19 @@ export default function Hero() {
   useEffect(() => {
     const bookTitles = carouselBooks.map((b) => b.title);
     const currentTitle = bookTitles[currentBook];
-
     if (isPaused) return;
-
     let timeout;
-
     if (!isDeleting && displayText.length < currentTitle.length) {
       timeout = setTimeout(() => {
         setDisplayText(currentTitle.slice(0, displayText.length + 1));
-      }, 50); // Was: 80 — type faster
+      }, 30); // Was: 50 — type faster
     } else if (!isDeleting && displayText.length === currentTitle.length) {
       setIsPaused(true);
     } else if (isDeleting && displayText.length > 0) {
       timeout = setTimeout(() => {
         setDisplayText(displayText.slice(0, -1));
-      }, 20); // Was: 30 — delete faster
+      }, 12); // Was: 20 — delete faster
     }
-
     return () => clearTimeout(timeout);
   }, [displayText, isDeleting, isPaused, currentBook, carouselBooks]);
 
@@ -84,19 +106,48 @@ export default function Hero() {
       ref={heroRef}
       className="min-h-screen flex items-center relative overflow-hidden"
     >
-      {/* Background Image with Parallax */}
-      <div
-        className="absolute inset-0 z-0 parallax-bg"
-        style={{
-          backgroundImage: "url('/images/bg.png')",
-          backgroundSize: "cover",
-          backgroundPosition: `center ${scrollY * 0.3}px`,
-          backgroundRepeat: "no-repeat",
-          opacity: 0.15,
-        }}
-      ></div>
+      {/* ===== VIDEO BACKGROUND WITH SMOOTH LOOP TRANSITION ===== */}
+      {!videoError && (
+        <div
+          className="absolute inset-0 z-0 transition-opacity duration-300"
+          style={{ opacity: videoOpacity }}
+        >
+          <video
+            ref={videoRef}
+            autoPlay
+            muted
+            loop
+            playsInline
+            className="absolute inset-0 w-full h-full object-cover"
+            onError={() => setVideoError(true)}
+            onLoadedData={() => {
+              if (videoRef.current) {
+                videoRef.current.play().catch(() => setVideoError(true));
+              }
+            }}
+          >
+            <source src="/images/bg.mp4" type="video/mp4" />
+          </video>
+        </div>
+      )}
 
-      {/* Divine light breaking through darkness */}
+      {/* ===== PNG FALLBACK ===== */}
+      {videoError && (
+        <div
+          className="absolute inset-0 z-0 parallax-bg"
+          style={{
+            backgroundImage: "url('/images/bg.png')",
+            backgroundSize: "cover",
+            backgroundPosition: `center ${scrollY * 0.3}px`,
+            backgroundRepeat: "no-repeat",
+          }}
+        ></div>
+      )}
+
+      {/* Dark overlay for text readability */}
+      <div className="absolute inset-0 bg-[#07182E]/70 z-[1] pointer-events-none"></div>
+
+      {/* Divine light */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-gradient-to-b from-[#E84057]/10 via-[#C41E3A]/5 to-transparent animate-light-break pointer-events-none z-[2]"></div>
       <div className="absolute bottom-0 left-0 w-full h-60 bg-gradient-to-t from-[#C41E3A]/5 via-[#C41E3A]/2 to-transparent pointer-events-none z-[2]"></div>
 
@@ -137,8 +188,7 @@ export default function Hero() {
         ></div>
       ))}
 
-      {/* ===== SHOOTING STARS ===== */}
-      {/* Shooting Star 1 */}
+      {/* Shooting Stars */}
       <div
         className="absolute z-[3] pointer-events-none"
         style={{
@@ -149,8 +199,6 @@ export default function Hero() {
       >
         <div className="w-20 h-[1.5px] bg-gradient-to-l from-white via-white/60 to-transparent rounded-full rotate-[-25deg]"></div>
       </div>
-
-      {/* Shooting Star 2 */}
       <div
         className="absolute z-[3] pointer-events-none"
         style={{
@@ -162,8 +210,6 @@ export default function Hero() {
       >
         <div className="w-16 h-[1px] bg-gradient-to-r from-white via-white/50 to-transparent rounded-full rotate-[20deg]"></div>
       </div>
-
-      {/* Shooting Star 3 */}
       <div
         className="absolute z-[3] pointer-events-none"
         style={{
@@ -175,8 +221,6 @@ export default function Hero() {
       >
         <div className="w-24 h-[1.5px] bg-gradient-to-l from-white via-white/50 to-transparent rounded-full rotate-[-30deg]"></div>
       </div>
-
-      {/* Shooting Star 4 */}
       <div
         className="absolute z-[3] pointer-events-none"
         style={{
@@ -188,8 +232,6 @@ export default function Hero() {
       >
         <div className="w-14 h-[1px] bg-gradient-to-r from-white via-white/40 to-transparent rounded-full rotate-[15deg]"></div>
       </div>
-
-      {/* Shooting Star 5 */}
       <div
         className="absolute z-[3] pointer-events-none"
         style={{
@@ -201,8 +243,6 @@ export default function Hero() {
       >
         <div className="w-18 h-[1px] bg-gradient-to-r from-white via-white/40 to-transparent rounded-full rotate-[25deg]"></div>
       </div>
-
-      {/* Shooting Star 6 */}
       <div
         className="absolute z-[3] pointer-events-none"
         style={{
@@ -215,7 +255,7 @@ export default function Hero() {
         <div className="w-22 h-[1.5px] bg-gradient-to-l from-white via-white/50 to-transparent rounded-full rotate-[-20deg]"></div>
       </div>
 
-      {/* All Light Rays (keeping all existing) */}
+      {/* All Light Rays */}
       <div className="absolute top-0 left-1/4 w-[2px] h-[400px] bg-gradient-to-b from-[#FFFFFF]/30 via-[#C41E3A]/20 to-transparent rotate-12 animate-light-break pointer-events-none z-[2]"></div>
       <div
         className="absolute top-0 left-[12%] w-[2.5px] h-[450px] bg-gradient-to-b from-[#FFFFFF]/35 via-[#E84057]/25 to-transparent rotate-[14deg] animate-light-break pointer-events-none z-[2]"
@@ -238,23 +278,6 @@ export default function Hero() {
         style={{ animationDelay: "2s" }}
       ></div>
       <div
-        className="absolute top-15 left-[10%] w-[1px] h-[280px] bg-gradient-to-b from-white/10 via-[#C41E3A]/8 to-transparent rotate-[5deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "0.3s" }}
-      ></div>
-      <div
-        className="absolute top-8 left-[22%] w-[0.5px] h-[320px] bg-gradient-to-b from-white/18 via-[#E84057]/12 to-transparent rotate-[16deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "2.7s" }}
-      ></div>
-      <div
-        className="absolute top-3 left-[8%] w-[1px] h-[400px] bg-gradient-to-b from-[#FFFFFF]/22 via-[#C41E3A]/14 to-transparent rotate-[3deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "1.5s" }}
-      ></div>
-      <div
-        className="absolute top-20 left-[28%] w-[0.5px] h-[260px] bg-gradient-to-b from-white/12 via-[#E84057]/6 to-transparent rotate-[20deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "3.1s" }}
-      ></div>
-
-      <div
         className="absolute top-0 right-1/4 w-[2px] h-[350px] bg-gradient-to-b from-[#FFFFFF]/25 via-[#E84057]/15 to-transparent -rotate-12 animate-light-break pointer-events-none z-[2]"
         style={{ animationDelay: "1.5s" }}
       ></div>
@@ -262,74 +285,6 @@ export default function Hero() {
         className="absolute top-0 right-[14%] w-[2.5px] h-[420px] bg-gradient-to-b from-[#FFFFFF]/30 via-[#C41E3A]/22 to-transparent -rotate-[15deg] animate-light-break pointer-events-none z-[2]"
         style={{ animationDelay: "0.4s" }}
       ></div>
-      <div
-        className="absolute top-0 right-[20%] w-[1.5px] h-[370px] bg-gradient-to-b from-white/22 via-[#E84057]/16 to-transparent -rotate-[9deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "2.4s" }}
-      ></div>
-      <div
-        className="absolute top-8 right-[18%] w-[1px] h-[320px] bg-gradient-to-b from-[#FFFFFF]/20 via-[#C41E3A]/12 to-transparent -rotate-[16deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "0.7s" }}
-      ></div>
-      <div
-        className="absolute top-3 right-[22%] w-[1.5px] h-[400px] bg-gradient-to-b from-white/15 via-[#E84057]/10 to-transparent -rotate-[7deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "1.8s" }}
-      ></div>
-      <div
-        className="absolute top-0 right-[30%] w-[1px] h-[280px] bg-gradient-to-b from-[#FFFFFF]/18 via-[#C41E3A]/8 to-transparent -rotate-[20deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "2.2s" }}
-      ></div>
-      <div
-        className="absolute top-12 right-[12%] w-[1px] h-[260px] bg-gradient-to-b from-white/12 via-[#E84057]/8 to-transparent -rotate-[3deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "0.9s" }}
-      ></div>
-      <div
-        className="absolute top-6 right-[26%] w-[0.5px] h-[340px] bg-gradient-to-b from-white/16 via-[#C41E3A]/10 to-transparent -rotate-[18deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "2.8s" }}
-      ></div>
-      <div
-        className="absolute top-18 right-[8%] w-[1px] h-[300px] bg-gradient-to-b from-[#FFFFFF]/20 via-[#E84057]/12 to-transparent -rotate-[2deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "1.3s" }}
-      ></div>
-      <div
-        className="absolute top-25 right-[28%] w-[0.5px] h-[250px] bg-gradient-to-b from-white/10 via-[#C41E3A]/5 to-transparent -rotate-[22deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "3.3s" }}
-      ></div>
-
-      {/* Center Light Rays */}
-      <div
-        className="absolute top-20 left-1/3 w-[1px] h-[250px] bg-gradient-to-b from-white/20 to-transparent rotate-6 animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "0.8s" }}
-      ></div>
-      <div
-        className="absolute top-0 left-[40%] w-[1px] h-[350px] bg-gradient-to-b from-[#FFFFFF]/15 via-[#C41E3A]/8 to-transparent rotate-[2deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "1.4s" }}
-      ></div>
-      <div
-        className="absolute top-25 right-[35%] w-[1px] h-[300px] bg-gradient-to-b from-white/10 via-[#E84057]/8 to-transparent -rotate-[5deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "2.5s" }}
-      ></div>
-      <div
-        className="absolute top-5 left-1/2 w-[1px] h-[280px] bg-gradient-to-b from-[#FFFFFF]/12 to-transparent rotate-[1deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "0.4s" }}
-      ></div>
-      <div
-        className="absolute top-10 left-[35%] w-[0.5px] h-[320px] bg-gradient-to-b from-white/14 via-[#C41E3A]/6 to-transparent rotate-[4deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "1.9s" }}
-      ></div>
-      <div
-        className="absolute top-15 right-[38%] w-[1.5px] h-[280px] bg-gradient-to-b from-[#FFFFFF]/18 via-[#E84057]/10 to-transparent -rotate-[3deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "3s" }}
-      ></div>
-      <div
-        className="absolute top-0 left-[44%] w-[0.5px] h-[380px] bg-gradient-to-b from-white/10 via-[#C41E3A]/4 to-transparent rotate-[0.5deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "2.1s" }}
-      ></div>
-      <div
-        className="absolute top-30 right-[42%] w-[1px] h-[240px] bg-gradient-to-b from-[#FFFFFF]/12 to-transparent -rotate-[1deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "0.2s" }}
-      ></div>
-
-      {/* Bottom Light Rays */}
       <div
         className="absolute bottom-0 left-[25%] w-[1px] h-[200px] bg-gradient-to-t from-[#C41E3A]/15 via-[#E84057]/8 to-transparent rotate-[-15deg] animate-light-break pointer-events-none z-[2]"
         style={{ animationDelay: "1.1s" }}
@@ -341,28 +296,6 @@ export default function Hero() {
       <div
         className="absolute bottom-10 left-[45%] w-[1px] h-[220px] bg-gradient-to-t from-[#E84057]/10 to-transparent rotate-[-8deg] animate-light-break pointer-events-none z-[2]"
         style={{ animationDelay: "0.6s" }}
-      ></div>
-      <div
-        className="absolute bottom-5 left-[35%] w-[0.5px] h-[160px] bg-gradient-to-t from-[#C41E3A]/12 via-[#E84057]/6 to-transparent rotate-[-12deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "2.9s" }}
-      ></div>
-      <div
-        className="absolute bottom-0 right-[20%] w-[1.5px] h-[200px] bg-gradient-to-t from-white/8 via-[#C41E3A]/4 to-transparent rotate-[7deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "1.7s" }}
-      ></div>
-      <div
-        className="absolute bottom-15 left-[15%] w-[1px] h-[170px] bg-gradient-to-t from-[#E84057]/8 to-transparent rotate-[-5deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "3.5s" }}
-      ></div>
-
-      {/* Diagonal Cross Rays */}
-      <div
-        className="absolute top-1/3 left-0 w-[1px] h-[300px] bg-gradient-to-r from-transparent via-white/8 via-[#C41E3A]/10 to-transparent rotate-[35deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "1.6s" }}
-      ></div>
-      <div
-        className="absolute top-1/3 right-0 w-[1px] h-[300px] bg-gradient-to-l from-transparent via-white/8 via-[#E84057]/10 to-transparent rotate-[-35deg] animate-light-break pointer-events-none z-[2]"
-        style={{ animationDelay: "2.3s" }}
       ></div>
 
       {/* Subtle grid */}
@@ -385,23 +318,39 @@ export default function Hero() {
               Author • Veteran • Advocate
             </div>
 
-            <h1 className="text-5xl md:text-7xl lg:text-7xl font-cinzel mb-6 leading-[1.1] animate-fade-up tracking-wider font-bold">
-              <span className="text-[#C41E3A]">{authorInfo.firstName}</span>{" "}
-              <span className="text-[#FFFFFF]">
+            <h1 className="text-5xl md:text-7xl lg:text-7xl font-cinzel mb-6 leading-[1.1] tracking-wider font-bold">
+              <span
+                className="text-[#C41E3A] animate-name-glow inline-block"
+                style={{
+                  textShadow:
+                    "0 0 20px rgba(196,30,58,0.6), 0 0 40px rgba(196,30,58,0.4), 0 0 80px rgba(196,30,58,0.2)",
+                  animation:
+                    "nameReveal 1.5s ease-out forwards, nameGlow 2s ease-in-out infinite alternate",
+                }}
+              >
+                {authorInfo.firstName}
+              </span>{" "}
+              <span
+                className="text-[#FFFFFF] animate-name-glow inline-block"
+                style={{
+                  textShadow:
+                    "0 0 20px rgba(255,255,255,0.4), 0 0 40px rgba(255,255,255,0.2)",
+                  animation:
+                    "nameReveal 1.5s ease-out 0.3s forwards, nameGlowWhite 2s ease-in-out infinite alternate",
+                }}
+              >
                 {authorInfo.lastName || authorInfo.name}
               </span>
             </h1>
 
-            {/* Typewriter - Synced with Carousel */}
             <div className="mb-8 animate-fade-up-delayed">
-              <p className="text-[#CBD5E1]/500 font-inter text-xs tracking-[0.2em] uppercase mb-2">
+              <p className="text-[#CBD5E1]/50 font-inter text-xs tracking-[0.2em] uppercase mb-2">
                 Creator of
               </p>
               <h2 className="text-xl md:text-2xl lg:text-3xl font-cinzel text-[#E84057] tracking-wider font-semibold min-h-[40px]">
                 {displayText}
                 <span className="inline-block w-[2px] h-6 md:h-8 bg-[#E84057] ml-1 animate-pulse align-middle"></span>
               </h2>
-              {/* Subtitle */}
               {carouselBooks[currentBook]?.subtitle && (
                 <p className="text-sm md:text-base text-[#ec919e] font-inter italic mt-1 min-h-[20px]">
                   {carouselBooks[currentBook].subtitle}
@@ -447,7 +396,7 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Right - Book Carousel (Synced) */}
+          {/* Right - Book Carousel */}
           <div className="flex-shrink-0 animate-fade-up-delayed">
             <div className="relative">
               <div className="absolute -inset-6 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
@@ -488,15 +437,6 @@ export default function Hero() {
                     />
                   </div>
                 ))}
-
-                {/* <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#07182E] via-[#07182E]/80 to-transparent p-6">
-                  <p className="text-white font-cinzel text-sm font-bold text-center tracking-wider">
-                    {carouselBooks[currentBook]?.title}
-                  </p>
-                  <p className="text-[#C41E3A]/70 text-[10px] font-inter font-bold tracking-wider uppercase text-center mt-1">
-                    {carouselBooks[currentBook]?.statusText || "Available"}
-                  </p>
-                </div> */}
 
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">
                   {carouselBooks.map((_, index) => (
